@@ -2,7 +2,7 @@ import { Users, Pill, AlertTriangle, TrendingUp } from "lucide-react";
 import { patients, medicines, medicinesGiven, getStockStatus } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 const lowStockMeds = medicines.filter((m) => getStockStatus(m.remainingStock, m.totalQuantity) === "red");
 const recentPatients = [...patients].sort((a, b) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
