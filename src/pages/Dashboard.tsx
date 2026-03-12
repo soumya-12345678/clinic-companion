@@ -2,22 +2,20 @@ import { Users, Pill, AlertTriangle, TrendingUp } from "lucide-react";
 import { patients, medicines, medicinesGiven, getStockStatus } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
 const lowStockMeds = medicines.filter((m) => getStockStatus(m.remainingStock, m.totalQuantity) === "red");
 const recentPatients = [...patients].sort((a, b) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
 const recentGiven = [...medicinesGiven].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 
-const typeData = [
-  { name: "Tablet", value: medicines.filter((m) => m.type === "Tablet").length },
-  { name: "Syrup", value: medicines.filter((m) => m.type === "Syrup").length },
-  { name: "Injection", value: medicines.filter((m) => m.type === "Injection").length },
-  { name: "Other", value: medicines.filter((m) => m.type === "Other").length },
+const monthlyData = [
+  { month: "Oct", medicinesSold: 85, patientsVisited: 32 },
+  { month: "Nov", medicinesSold: 120, patientsVisited: 45 },
+  { month: "Dec", medicinesSold: 95, patientsVisited: 38 },
+  { month: "Jan", medicinesSold: 140, patientsVisited: 52 },
+  { month: "Feb", medicinesSold: 110, patientsVisited: 41 },
+  { month: "Mar", medicinesSold: medicinesGiven.reduce((sum, mg) => sum + mg.quantityGiven, 0), patientsVisited: patients.length },
 ];
-
-const stockData = medicines.slice(0, 6).map((m) => ({ name: m.name.split(" ")[0], stock: m.remainingStock, total: m.totalQuantity }));
-
-const PIE_COLORS = ["hsl(205,75%,48%)", "hsl(155,50%,45%)", "hsl(40,90%,50%)", "hsl(280,60%,55%)"];
 
 const stats = [
   { label: "Total Patients", value: patients.length, icon: Users, color: "text-primary" },
@@ -31,7 +29,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="page-header">Dashboard</h1>
-        <p className="page-subheader">Welcome back, Doctor. Here's your clinic overview.</p>
+        <p className="page-subheader">Welcome back, Dr. Pranesh. Here's your clinic overview.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -50,30 +48,32 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader><CardTitle className="text-base">Medicine Stock Overview</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Monthly Medicines Sold</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={stockData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(210,20%,90%)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <BarChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="stock" fill="hsl(205,75%,48%)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="total" fill="hsl(210,20%,90%)" radius={[4, 4, 0, 0]} />
+                <Legend />
+                <Bar dataKey="medicinesSold" name="Medicines Sold" fill="hsl(205,75%,48%)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">Medicine Types</CardTitle></CardHeader>
-          <CardContent className="flex items-center justify-center">
+          <CardHeader><CardTitle className="text-base">Monthly Patients Visited</CardTitle></CardHeader>
+          <CardContent>
             <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie data={typeData} cx="50%" cy="50%" outerRadius={90} dataKey="value" label={({ name, value }) => `${name} (${value})`}>
-                  {typeData.map((_, i) => (<Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />))}
-                </Pie>
+              <BarChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-              </PieChart>
+                <Legend />
+                <Bar dataKey="patientsVisited" name="Patients Visited" fill="hsl(155,50%,45%)" radius={[4, 4, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
