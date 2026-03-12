@@ -29,7 +29,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div>
         <h1 className="page-header">Dashboard</h1>
-        <p className="page-subheader">Welcome back, Doctor. Here's your clinic overview.</p>
+        <p className="page-subheader">Welcome back, Dr. Pranesh. Here's your clinic overview.</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
