@@ -47,7 +47,7 @@ export function AppSidebar() {
           </div>
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="text-sm font-semibold text-foreground">MediCare</span>
+              <span className="text-sm font-semibold text-foreground">Brahmi Clinic</span>
               <span className="text-xs text-muted-foreground">Clinic Manager</span>
             </div>
           )}
