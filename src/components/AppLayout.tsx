@@ -12,7 +12,7 @@ export function AppLayout() {
           <header className="h-14 flex items-center justify-between border-b bg-card px-4 shrink-0">
             <div className="flex items-center gap-2">
               <SidebarTrigger />
-              <span className="text-sm font-medium text-muted-foreground">MediCare Clinic Management</span>
+              <span className="text-sm font-medium text-muted-foreground">Brahmi Clinic</span>
             </div>
             <div className="flex items-center gap-3">
               <button className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
