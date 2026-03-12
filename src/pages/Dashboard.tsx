@@ -8,16 +8,14 @@ const lowStockMeds = medicines.filter((m) => getStockStatus(m.remainingStock, m.
 const recentPatients = [...patients].sort((a, b) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
 const recentGiven = [...medicinesGiven].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
 
-const typeData = [
-  { name: "Tablet", value: medicines.filter((m) => m.type === "Tablet").length },
-  { name: "Syrup", value: medicines.filter((m) => m.type === "Syrup").length },
-  { name: "Injection", value: medicines.filter((m) => m.type === "Injection").length },
-  { name: "Other", value: medicines.filter((m) => m.type === "Other").length },
+const monthlyData = [
+  { month: "Oct", medicinesSold: 85, patientsVisited: 32 },
+  { month: "Nov", medicinesSold: 120, patientsVisited: 45 },
+  { month: "Dec", medicinesSold: 95, patientsVisited: 38 },
+  { month: "Jan", medicinesSold: 140, patientsVisited: 52 },
+  { month: "Feb", medicinesSold: 110, patientsVisited: 41 },
+  { month: "Mar", medicinesSold: medicinesGiven.reduce((sum, mg) => sum + mg.quantityGiven, 0), patientsVisited: patients.length },
 ];
-
-const stockData = medicines.slice(0, 6).map((m) => ({ name: m.name.split(" ")[0], stock: m.remainingStock, total: m.totalQuantity }));
-
-const PIE_COLORS = ["hsl(205,75%,48%)", "hsl(155,50%,45%)", "hsl(40,90%,50%)", "hsl(280,60%,55%)"];
 
 const stats = [
   { label: "Total Patients", value: patients.length, icon: Users, color: "text-primary" },
