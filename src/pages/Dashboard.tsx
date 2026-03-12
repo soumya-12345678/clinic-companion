@@ -48,30 +48,32 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
-          <CardHeader><CardTitle className="text-base">Medicine Stock Overview</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Monthly Medicines Sold</CardTitle></CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={stockData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(210,20%,90%)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <BarChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-                <Bar dataKey="stock" fill="hsl(205,75%,48%)" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="total" fill="hsl(210,20%,90%)" radius={[4, 4, 0, 0]} />
+                <Legend />
+                <Bar dataKey="medicinesSold" name="Medicines Sold" fill="hsl(205,75%,48%)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle className="text-base">Medicine Types</CardTitle></CardHeader>
-          <CardContent className="flex items-center justify-center">
+          <CardHeader><CardTitle className="text-base">Monthly Patients Visited</CardTitle></CardHeader>
+          <CardContent>
             <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie data={typeData} cx="50%" cy="50%" outerRadius={90} dataKey="value" label={({ name, value }) => `${name} (${value})`}>
-                  {typeData.map((_, i) => (<Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />))}
-                </Pie>
+              <BarChart data={monthlyData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
-              </PieChart>
+                <Legend />
+                <Bar dataKey="patientsVisited" name="Patients Visited" fill="hsl(155,50%,45%)" radius={[4, 4, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
