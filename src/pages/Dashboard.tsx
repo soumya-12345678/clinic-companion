@@ -14,20 +14,47 @@ export default function Dashboard() {
   const isLoading = isLoadingPatients || isLoadingMedicines || isLoadingGiven;
 
   const lowStockMeds = medicines.filter((m: Medicine) => getStockStatus(m.remainingStock, m.totalQuantity) === "red");
-  const recentPatients = [...patients].sort((a: Patient, b: Patient) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
-  const recentGiven = [...medicinesGiven].sort((a: MedicineGiven, b: MedicineGiven) => b.date.localeCompare(a.date)).slice(0, 5);
+  const recentPatients = [...patients].sort((a: Patient, b: Patient) => (b.dateOfVisit || "").localeCompare(a.dateOfVisit || "")).slice(0, 5);
+  const recentGiven = [...medicinesGiven].sort((a: MedicineGiven, b: MedicineGiven) => (b.date || "").localeCompare(a.date || "")).slice(0, 5);
 
-  const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const todayStr = new Date().toISOString().split("T")[0];
   const givenToday = medicinesGiven.filter((mg: MedicineGiven) => mg.date === todayStr).length;
 
-  const monthlyData = [
-    { month: "Oct", medicinesSold: 85, patientsVisited: 32 },
-    { month: "Nov", medicinesSold: 120, patientsVisited: 45 },
-    { month: "Dec", medicinesSold: 95, patientsVisited: 38 },
-    { month: "Jan", medicinesSold: 140, patientsVisited: 52 },
-    { month: "Feb", medicinesSold: 110, patientsVisited: 41 },
-    { month: "Mar", medicinesSold: medicinesGiven.reduce((sum: number, mg: MedicineGiven) => sum + Number(mg.quantityGiven), 0), patientsVisited: patients.length },
-  ];
+  // --- DYNAMIC CHART DATA GENERATOR ---
+  // Generate the last 6 months dynamically
+  const generateMonthlyData = () => {
+    const data = Array.from({ length: 6 }).map((_, i) => {
+      const d = new Date();
+      d.setMonth(d.getMonth() - (5 - i));
+      return {
+        month: d.toLocaleString('default', { month: 'short' }),
+        year: d.getFullYear(),
+        monthNum: d.getMonth(),
+        medicinesSold: 0,
+        patientsVisited: 0
+      };
+    });
+
+    // Populate Patients
+    patients.forEach((p: Patient) => {
+      if (!p.dateOfVisit) return;
+      const date = new Date(p.dateOfVisit);
+      const monthData = data.find(m => m.monthNum === date.getMonth() && m.year === date.getFullYear());
+      if (monthData) monthData.patientsVisited += 1;
+    });
+
+    // Populate Medicines Sold
+    medicinesGiven.forEach((mg: MedicineGiven) => {
+      if (!mg.date) return;
+      const date = new Date(mg.date);
+      const monthData = data.find(m => m.monthNum === date.getMonth() && m.year === date.getFullYear());
+      if (monthData) monthData.medicinesSold += (Number(mg.quantityGiven) || 0);
+    });
+
+    return data;
+  };
+
+  const monthlyData = generateMonthlyData();
 
   const stats = [
     { label: "Total Patients", value: patients.length, icon: Users, color: "text-primary" },

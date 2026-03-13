@@ -9,20 +9,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PORT = process.env.PORT || 3001;
+const PORT = 3001;
 const DATA_DIR = path.join(__dirname, 'data');
 
-// Ensure data directory exists
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
 
-// In-memory data store
 let db = {
   patients: [],
   medicines: [],
   medicinesGiven: []
 };
 
-// CSV Headers definition
 const headers = {
   patients: [
     { id: 'id', title: 'id' }, { id: 'name', title: 'name' }, { id: 'age', title: 'age' },
@@ -41,7 +38,6 @@ const headers = {
   ]
 };
 
-// Helper: Read CSV
 const loadCSV = (fileName, key) => {
   return new Promise((resolve) => {
     const filePath = path.join(DATA_DIR, fileName);
@@ -52,7 +48,6 @@ const loadCSV = (fileName, key) => {
       .pipe(csv())
       .on('data', (data) => results.push(data))
       .on('end', () => {
-        // Parse numbers correctly
         db[key] = results.map(item => ({
           ...item,
           age: item.age ? Number(item.age) : undefined,
@@ -65,7 +60,6 @@ const loadCSV = (fileName, key) => {
   });
 };
 
-// Helper: Save CSV
 const saveCSV = async (fileName, key) => {
   const csvWriter = createObjectCsvWriter({
     path: path.join(DATA_DIR, fileName),
@@ -74,16 +68,18 @@ const saveCSV = async (fileName, key) => {
   await csvWriter.writeRecords(db[key]);
 };
 
-// --- ROUTES ---
-
-// Patients
+// ==========================================
+// --- PATIENTS ROUTES ---
+// ==========================================
 app.get('/api/patients', (req, res) => res.json(db.patients));
+
 app.post('/api/patients', async (req, res) => {
   const newPatient = { ...req.body, id: `P${String(db.patients.length + 1).padStart(3, "0")}` };
   db.patients.push(newPatient);
   await saveCSV('patients.csv', 'patients');
   res.json(newPatient);
 });
+
 app.put('/api/patients/:id', async (req, res) => {
   const index = db.patients.findIndex(p => p.id === req.params.id);
   if (index !== -1) {
@@ -92,21 +88,56 @@ app.put('/api/patients/:id', async (req, res) => {
     res.json(db.patients[index]);
   } else res.status(404).json({ error: 'Not found' });
 });
+
 app.delete('/api/patients/:id', async (req, res) => {
   db.patients = db.patients.filter(p => p.id !== req.params.id);
   await saveCSV('patients.csv', 'patients');
   res.json({ success: true });
 });
 
-// Medicines
+// ==========================================
+// --- MEDICINES ROUTES ---
+// ==========================================
 app.get('/api/medicines', (req, res) => res.json(db.medicines));
 
-// Add to server.js
-app.use(express.static(path.join(__dirname, '../dist')));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, '../dist/index.html')));
-// (Implement similar POST/PUT/DELETE for medicines and medicinesGiven based on the pattern above)
+// THIS IS THE ROUTE THAT WAS MISSING (CAUSING THE 404 ERROR)
+app.post('/api/medicines', async (req, res) => {
+  const newMedicine = { ...req.body, id: `M${String(db.medicines.length + 1).padStart(3, "0")}` };
+  db.medicines.push(newMedicine);
+  await saveCSV('medicines.csv', 'medicines');
+  res.json(newMedicine);
+});
 
-// Initialize and Start
+app.put('/api/medicines/:id', async (req, res) => {
+  const index = db.medicines.findIndex(m => m.id === req.params.id);
+  if (index !== -1) {
+    db.medicines[index] = { ...db.medicines[index], ...req.body };
+    await saveCSV('medicines.csv', 'medicines');
+    res.json(db.medicines[index]);
+  } else res.status(404).json({ error: 'Not found' });
+});
+
+app.delete('/api/medicines/:id', async (req, res) => {
+  db.medicines = db.medicines.filter(m => m.id !== req.params.id);
+  await saveCSV('medicines.csv', 'medicines');
+  res.json({ success: true });
+});
+
+// ==========================================
+// --- MEDICINES GIVEN ROUTES ---
+// ==========================================
+app.get('/api/medicinesGiven', (req, res) => res.json(db.medicinesGiven));
+
+app.post('/api/medicinesGiven', async (req, res) => {
+  const newRecord = { ...req.body, id: `MG${String(db.medicinesGiven.length + 1).padStart(3, "0")}` };
+  db.medicinesGiven.unshift(newRecord); // Add to beginning of array
+  await saveCSV('medicines_given.csv', 'medicinesGiven');
+  res.json(newRecord);
+});
+
+// ==========================================
+// --- START SERVER ---
+// ==========================================
 Promise.all([
   loadCSV('patients.csv', 'patients'),
   loadCSV('medicines.csv', 'medicines'),

@@ -1,0 +1,3 @@
+id,patientId,patientName,medicineId,medicineName,quantityGiven,date,notes
+MG002,P002,soumya,M002,paracetamol,8,2026-03-13,"morning , evening"
+MG001,P001,Aaaaaa,M001,dolo 650,3,2026-03-13,togo

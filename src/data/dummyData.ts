@@ -34,10 +34,8 @@ export interface MedicineGiven {
 // REMOVED: export const medicinesGiven = [...]
 
 export function getStockStatus(remaining: number, total: number): "green" | "yellow" | "red" {
-  if (total === 0) return "red"; // Prevent division by zero
-  const pct = (remaining / total) * 100;
-  if (pct <= 10) return "red";
-  if (pct <= 30) return "yellow";
+  if (remaining < 5) return "red";
+  if (remaining < 10) return "yellow";
   return "green";
 }
 

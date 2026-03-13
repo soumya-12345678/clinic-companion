@@ -15,12 +15,17 @@ export default function SearchPage() {
   const [medSearch, setMedSearch] = useState("");
   const [patSearch, setPatSearch] = useState("");
 
+  // Safely fallback to an empty string if CSV parsing misses a name field to prevent crashes
   const medResults = medSearch.trim()
-    ? medicinesGiven.filter((mg: MedicineGiven) => mg.medicineName.toLowerCase().includes(medSearch.toLowerCase()))
+    ? medicinesGiven.filter((mg: MedicineGiven) => 
+        (mg.medicineName || "").toLowerCase().includes(medSearch.toLowerCase())
+      )
     : [];
 
   const patResults = patSearch.trim()
-    ? medicinesGiven.filter((mg: MedicineGiven) => mg.patientName.toLowerCase().includes(patSearch.toLowerCase()))
+    ? medicinesGiven.filter((mg: MedicineGiven) => 
+        (mg.patientName || "").toLowerCase().includes(patSearch.toLowerCase())
+      )
     : [];
 
   return (
