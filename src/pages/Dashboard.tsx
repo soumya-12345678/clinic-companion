@@ -20,8 +20,6 @@ export default function Dashboard() {
   const todayStr = new Date().toISOString().split("T")[0];
   const givenToday = medicinesGiven.filter((mg: MedicineGiven) => mg.date === todayStr).length;
 
-  // --- DYNAMIC CHART DATA GENERATOR ---
-  // Generate the last 6 months dynamically
   const generateMonthlyData = () => {
     const data = Array.from({ length: 6 }).map((_, i) => {
       const d = new Date();
@@ -35,7 +33,6 @@ export default function Dashboard() {
       };
     });
 
-    // Populate Patients
     patients.forEach((p: Patient) => {
       if (!p.dateOfVisit) return;
       const date = new Date(p.dateOfVisit);
@@ -43,7 +40,6 @@ export default function Dashboard() {
       if (monthData) monthData.patientsVisited += 1;
     });
 
-    // Populate Medicines Sold
     medicinesGiven.forEach((mg: MedicineGiven) => {
       if (!mg.date) return;
       const date = new Date(mg.date);
@@ -160,7 +156,7 @@ export default function Dashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Patient</TableHead>
-                  <TableHead>Medicine</TableHead>
+                  <TableHead>Medicine Brand</TableHead>
                   <TableHead>Qty</TableHead>
                 </TableRow>
               </TableHeader>
@@ -168,7 +164,7 @@ export default function Dashboard() {
                 {recentGiven.map((mg) => (
                   <TableRow key={mg.id}>
                     <TableCell className="font-medium">{mg.patientName}</TableCell>
-                    <TableCell>{mg.medicineName}</TableCell>
+                    <TableCell>{mg.brandName}</TableCell>
                     <TableCell>{mg.quantityGiven}</TableCell>
                   </TableRow>
                 ))}
@@ -188,7 +184,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap gap-2">
               {lowStockMeds.map((m: Medicine) => (
                 <span key={m.id} className="stock-red px-3 py-1.5 rounded-full text-xs font-medium">
-                  {m.name} — {m.remainingStock} left
+                  {m.brandName} — {m.remainingStock} left
                 </span>
               ))}
             </div>

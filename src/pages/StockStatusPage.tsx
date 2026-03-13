@@ -60,8 +60,8 @@ export default function StockStatusPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Medicine</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead>Medicine Brand</TableHead>
+                <TableHead>Formulation</TableHead>
                 <TableHead>Remaining / Total</TableHead>
                 <TableHead>Stock Level</TableHead>
                 <TableHead>Status</TableHead>
@@ -76,8 +76,8 @@ export default function StockStatusPage() {
                   const pct = m.totalQuantity > 0 ? Math.round((m.remainingStock / m.totalQuantity) * 100) : 0;
                   return (
                     <TableRow key={m.id}>
-                      <TableCell className="font-medium">{m.name}</TableCell>
-                      <TableCell>{m.type}</TableCell>
+                      <TableCell className="font-medium">{m.brandName}</TableCell>
+                      <TableCell>{m.formulation}</TableCell>
                       <TableCell>{m.remainingStock} / {m.totalQuantity}</TableCell>
                       <TableCell className="w-40">
                         <Progress

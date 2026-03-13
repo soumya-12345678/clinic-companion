@@ -10,8 +10,10 @@ export interface Patient {
 
 export interface Medicine {
   id: string;
-  name: string;
-  type: "Tablet" | "Syrup" | "Injection" | "Other";
+  formulation: string;
+  brandName: string;
+  contentName: string;
+  batchNumber: string;
   totalQuantity: number;
   remainingStock: number;
   purchaseDate: string;
@@ -23,15 +25,11 @@ export interface MedicineGiven {
   patientId: string;
   patientName: string;
   medicineId: string;
-  medicineName: string;
+  brandName: string; 
   quantityGiven: number;
   date: string;
   notes: string;
 }
-
-// REMOVED: export const patients = [...]
-// REMOVED: export const medicines = [...]
-// REMOVED: export const medicinesGiven = [...]
 
 export function getStockStatus(remaining: number, total: number): "green" | "yellow" | "red" {
   if (remaining < 5) return "red";

@@ -15,13 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function AppLayout() {
-  // Fetch medicines dynamically for the notification bell
   const { data: medicines = [] } = useQuery({
     queryKey: ["medicines"],
     queryFn: api.getMedicines,
   });
 
-  // Calculate stock alerts
   const lowStockAlerts = medicines.filter(
     (m: Medicine) => getStockStatus(m.remainingStock, m.totalQuantity) === "red"
   );
@@ -43,7 +41,6 @@ export function AppLayout() {
             </div>
             
             <div className="flex items-center gap-3">
-              {/* Notifications Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="relative p-2 rounded-lg hover:bg-secondary transition-colors outline-none">
@@ -67,19 +64,17 @@ export function AppLayout() {
                       </div>
                     ) : (
                       <>
-                        {/* Render Red (Low) Alerts First */}
                         {lowStockAlerts.map((m: Medicine) => (
                           <DropdownMenuItem key={m.id} className="flex flex-col items-start focus:bg-danger/10 cursor-default">
-                            <span className="font-semibold text-danger">{m.name}</span>
+                            <span className="font-semibold text-danger">{m.brandName}</span>
                             <span className="text-xs text-muted-foreground">
                               Critically Low: Only {m.remainingStock} left
                             </span>
                           </DropdownMenuItem>
                         ))}
-                        {/* Render Yellow (Medium) Alerts Second */}
                         {mediumStockAlerts.map((m: Medicine) => (
                           <DropdownMenuItem key={m.id} className="flex flex-col items-start focus:bg-warning/10 cursor-default">
-                            <span className="font-semibold text-warning">{m.name}</span>
+                            <span className="font-semibold text-warning">{m.brandName}</span>
                             <span className="text-xs text-muted-foreground">
                               Medium Stock: {m.remainingStock} left
                             </span>

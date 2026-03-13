@@ -7,7 +7,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -16,12 +15,9 @@ export default function MedicinesPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: list = [], isLoading } = useQuery({
-    queryKey: ["medicines"],
-    queryFn: api.getMedicines,
-  });
+  const { data: list = [], isLoading } = useQuery({ queryKey: ["medicines"], queryFn: api.getMedicines });
 
-  const [formData, setFormData] = useState<Partial<Medicine>>({ type: "Tablet" });
+  const [formData, setFormData] = useState<Partial<Medicine>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [page, setPage] = useState(1);
@@ -34,7 +30,7 @@ export default function MedicinesPage() {
     mutationFn: api.createMedicine,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["medicines"] });
-      toast({ title: "Medicine Added", description: "Added to inventory." });
+      toast({ title: "Medicine Added" });
       clearForm();
     },
   });
@@ -58,12 +54,11 @@ export default function MedicinesPage() {
   });
 
   const handleSave = () => {
-    if (!formData.name || !formData.totalQuantity || !formData.purchaseDate || !formData.expiryDate) {
+    if (!formData.formulation || !formData.brandName || !formData.contentName || !formData.batchNumber || !formData.totalQuantity || !formData.purchaseDate || !formData.expiryDate) {
       toast({ title: "Validation Error", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
     
-    // Ensure remaining stock defaults to total quantity if not explicitly set
     const dataToSave = {
       ...formData,
       remainingStock: formData.remainingStock !== undefined ? formData.remainingStock : Number(formData.totalQuantity)
@@ -77,7 +72,7 @@ export default function MedicinesPage() {
   };
 
   const clearForm = () => {
-    setFormData({ type: "Tablet" });
+    setFormData({});
     setEditingId(null);
   };
 
@@ -103,24 +98,24 @@ export default function MedicinesPage() {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <Label>Medicine Name *</Label>
-              <Input placeholder="Name" value={formData.name || ""} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+              <Label>Formulation *</Label>
+              <Input placeholder="e.g. Tablet, Syrup..." value={formData.formulation || ""} onChange={(e) => setFormData({ ...formData, formulation: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Type *</Label>
-              <Select value={formData.type || "Tablet"} onValueChange={(v) => setFormData({ ...formData, type: v as Medicine["type"] })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Tablet">Tablet</SelectItem>
-                  <SelectItem value="Syrup">Syrup</SelectItem>
-                  <SelectItem value="Injection">Injection</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label>Brand Name *</Label>
+              <Input placeholder="Brand Name" value={formData.brandName || ""} onChange={(e) => setFormData({ ...formData, brandName: e.target.value })} />
             </div>
             <div className="space-y-1.5">
-              <Label>Total Quantity *</Label>
-              <Input type="number" placeholder="Qty" value={formData.totalQuantity || ""} onChange={(e) => setFormData({ ...formData, totalQuantity: Number(e.target.value) })} />
+              <Label>Content Name *</Label>
+              <Input placeholder="Content/Generic Name" value={formData.contentName || ""} onChange={(e) => setFormData({ ...formData, contentName: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Batch Number *</Label>
+              <Input placeholder="Batch No." value={formData.batchNumber || ""} onChange={(e) => setFormData({ ...formData, batchNumber: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Quantity *</Label>
+              <Input type="number" placeholder="Total Qty" value={formData.totalQuantity || ""} onChange={(e) => setFormData({ ...formData, totalQuantity: Number(e.target.value) })} />
             </div>
             <div className="space-y-1.5">
               <Label>Purchase Date *</Label>
@@ -146,9 +141,9 @@ export default function MedicinesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead>Brand Name</TableHead>
+                <TableHead>Formulation</TableHead>
+                <TableHead>Batch</TableHead>
                 <TableHead>Total Qty</TableHead>
                 <TableHead>Remaining</TableHead>
                 <TableHead>Expiry</TableHead>
@@ -165,9 +160,9 @@ export default function MedicinesPage() {
                   const status = getStockStatus(m.remainingStock, m.totalQuantity);
                   return (
                     <TableRow key={m.id} className={status === "red" ? "bg-[hsl(var(--danger)/.05)]" : ""}>
-                      <TableCell className="font-mono text-xs">{m.id}</TableCell>
-                      <TableCell className="font-medium">{m.name}</TableCell>
-                      <TableCell>{m.type}</TableCell>
+                      <TableCell className="font-medium">{m.brandName}</TableCell>
+                      <TableCell>{m.formulation}</TableCell>
+                      <TableCell>{m.batchNumber}</TableCell>
                       <TableCell>{m.totalQuantity}</TableCell>
                       <TableCell>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
