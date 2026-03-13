@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { patients, medicines as initialMedicines, medicinesGiven as initialGiven, Medicine, MedicineGiven } from "@/data/dummyData";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Medicine, Patient, MedicineGiven } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
@@ -12,24 +14,45 @@ import { ClipboardList } from "lucide-react";
 
 export default function MedicineGivenPage() {
   const { toast } = useToast();
-  const [medicinesList, setMedicinesList] = useState<Medicine[]>(initialMedicines);
-  const [records, setRecords] = useState<MedicineGiven[]>(initialGiven);
+  const queryClient = useQueryClient();
+
+  const { data: patients = [] } = useQuery({ queryKey: ["patients"], queryFn: api.getPatients });
+  const { data: medicinesList = [] } = useQuery({ queryKey: ["medicines"], queryFn: api.getMedicines });
+  const { data: records = [], isLoading } = useQuery({ queryKey: ["medicinesGiven"], queryFn: api.getMedicinesGiven });
+
   const [form, setForm] = useState({ patientId: "", medicineId: "", quantity: "", date: "", notes: "" });
+
+  const createRecordMutation = useMutation({
+    mutationFn: api.createMedicineGiven,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["medicinesGiven"] });
+    }
+  });
+
+  const updateMedicineStockMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Medicine> }) => api.updateMedicine(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["medicines"] });
+    }
+  });
 
   const handleSave = () => {
     if (!form.patientId || !form.medicineId || !form.quantity || !form.date) {
       toast({ title: "Validation Error", description: "Fill all required fields.", variant: "destructive" });
       return;
     }
+
     const qty = Number(form.quantity);
-    const med = medicinesList.find((m) => m.id === form.medicineId);
+    const med = medicinesList.find((m: Medicine) => m.id === form.medicineId);
+    
     if (!med || med.remainingStock < qty) {
       toast({ title: "Insufficient Stock", description: `Only ${med?.remainingStock || 0} remaining.`, variant: "destructive" });
       return;
     }
-    const patient = patients.find((p) => p.id === form.patientId);
-    const newRecord: MedicineGiven = {
-      id: `MG${String(records.length + 1).padStart(3, "0")}`,
+
+    const patient = patients.find((p: Patient) => p.id === form.patientId);
+
+    const newRecord: Partial<MedicineGiven> = {
       patientId: form.patientId,
       patientName: patient?.name || "",
       medicineId: form.medicineId,
@@ -38,10 +61,18 @@ export default function MedicineGivenPage() {
       date: form.date,
       notes: form.notes,
     };
-    setRecords((prev) => [newRecord, ...prev]);
-    setMedicinesList((prev) => prev.map((m) => (m.id === form.medicineId ? { ...m, remainingStock: m.remainingStock - qty } : m)));
-    toast({ title: "Record Saved", description: `${med.name} given to ${patient?.name}.` });
-    setForm({ patientId: "", medicineId: "", quantity: "", date: "", notes: "" });
+
+    // Update both the given record and the medicine inventory stock
+    createRecordMutation.mutate(newRecord as MedicineGiven, {
+      onSuccess: () => {
+        updateMedicineStockMutation.mutate({ 
+          id: med.id, 
+          data: { remainingStock: med.remainingStock - qty } 
+        });
+        toast({ title: "Record Saved", description: `${med.name} given to ${patient?.name}.` });
+        setForm({ patientId: "", medicineId: "", quantity: "", date: "", notes: "" });
+      }
+    });
   };
 
   return (
@@ -62,7 +93,7 @@ export default function MedicineGivenPage() {
               <Select value={form.patientId} onValueChange={(v) => setForm({ ...form, patientId: v })}>
                 <SelectTrigger><SelectValue placeholder="Choose patient" /></SelectTrigger>
                 <SelectContent>
-                  {patients.map((p) => (<SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>))}
+                  {patients.map((p: Patient) => (<SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>))}
                 </SelectContent>
               </Select>
             </div>
@@ -71,7 +102,7 @@ export default function MedicineGivenPage() {
               <Select value={form.medicineId} onValueChange={(v) => setForm({ ...form, medicineId: v })}>
                 <SelectTrigger><SelectValue placeholder="Choose medicine" /></SelectTrigger>
                 <SelectContent>
-                  {medicinesList.map((m) => (
+                  {medicinesList.map((m: Medicine) => (
                     <SelectItem key={m.id} value={m.id}>{m.name} ({m.remainingStock} left)</SelectItem>
                   ))}
                 </SelectContent>
@@ -90,7 +121,13 @@ export default function MedicineGivenPage() {
               <Textarea placeholder="Optional notes..." value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </div>
           </div>
-          <Button className="mt-4" onClick={handleSave}>Save Record</Button>
+          <Button 
+            className="mt-4" 
+            onClick={handleSave} 
+            disabled={createRecordMutation.isPending || updateMedicineStockMutation.isPending}
+          >
+            Save Record
+          </Button>
         </CardContent>
       </Card>
 
@@ -109,16 +146,22 @@ export default function MedicineGivenPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {records.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-mono text-xs">{r.id}</TableCell>
-                  <TableCell className="font-medium">{r.patientName}</TableCell>
-                  <TableCell>{r.medicineName}</TableCell>
-                  <TableCell>{r.quantityGiven}</TableCell>
-                  <TableCell>{r.date}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm max-w-[200px] truncate">{r.notes || "—"}</TableCell>
-                </TableRow>
-              ))}
+              {isLoading ? (
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Loading records...</TableCell></TableRow>
+              ) : records.length === 0 ? (
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No records found.</TableCell></TableRow>
+              ) : (
+                records.map((r: MedicineGiven) => (
+                  <TableRow key={r.id}>
+                    <TableCell className="font-mono text-xs">{r.id}</TableCell>
+                    <TableCell className="font-medium">{r.patientName}</TableCell>
+                    <TableCell>{r.medicineName}</TableCell>
+                    <TableCell>{r.quantityGiven}</TableCell>
+                    <TableCell>{r.date}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm max-w-[200px] truncate">{r.notes || "—"}</TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>

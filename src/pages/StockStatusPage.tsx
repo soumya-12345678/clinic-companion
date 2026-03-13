@@ -1,17 +1,25 @@
-import { medicines, getStockStatus, getStockLabel } from "@/data/dummyData";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Medicine, getStockStatus, getStockLabel } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { BarChart3 } from "lucide-react";
 
 export default function StockStatusPage() {
-  const sorted = [...medicines].sort((a, b) => {
+  const { data: medicines = [], isLoading } = useQuery({ queryKey: ["medicines"], queryFn: api.getMedicines });
+
+  const sorted = [...medicines].sort((a: Medicine, b: Medicine) => {
     const order = { red: 0, yellow: 1, green: 2 };
     return order[getStockStatus(a.remainingStock, a.totalQuantity)] - order[getStockStatus(b.remainingStock, b.totalQuantity)];
   });
 
   const counts = { green: 0, yellow: 0, red: 0 };
-  medicines.forEach((m) => { counts[getStockStatus(m.remainingStock, m.totalQuantity)]++; });
+  medicines.forEach((m: Medicine) => { counts[getStockStatus(m.remainingStock, m.totalQuantity)]++; });
+
+  if (isLoading) {
+    return <p className="text-muted-foreground pt-8">Loading stock data...</p>;
+  }
 
   return (
     <div className="space-y-6">
@@ -60,28 +68,32 @@ export default function StockStatusPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sorted.map((m) => {
-                const status = getStockStatus(m.remainingStock, m.totalQuantity);
-                const pct = Math.round((m.remainingStock / m.totalQuantity) * 100);
-                return (
-                  <TableRow key={m.id}>
-                    <TableCell className="font-medium">{m.name}</TableCell>
-                    <TableCell>{m.type}</TableCell>
-                    <TableCell>{m.remainingStock} / {m.totalQuantity}</TableCell>
-                    <TableCell className="w-40">
-                      <Progress
-                        value={pct}
-                        className={`h-2 ${status === "red" ? "[&>div]:bg-danger" : status === "yellow" ? "[&>div]:bg-warning" : "[&>div]:bg-success"}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
-                        {getStockLabel(status)}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {sorted.length === 0 ? (
+                <TableRow><TableCell colSpan={5} className="text-center py-6 text-muted-foreground">No medicines tracked yet.</TableCell></TableRow>
+              ) : (
+                sorted.map((m: Medicine) => {
+                  const status = getStockStatus(m.remainingStock, m.totalQuantity);
+                  const pct = m.totalQuantity > 0 ? Math.round((m.remainingStock / m.totalQuantity) * 100) : 0;
+                  return (
+                    <TableRow key={m.id}>
+                      <TableCell className="font-medium">{m.name}</TableCell>
+                      <TableCell>{m.type}</TableCell>
+                      <TableCell>{m.remainingStock} / {m.totalQuantity}</TableCell>
+                      <TableCell className="w-40">
+                        <Progress
+                          value={pct}
+                          className={`h-2 ${status === "red" ? "[&>div]:bg-danger" : status === "yellow" ? "[&>div]:bg-warning" : "[&>div]:bg-success"}`}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
+                          {getStockLabel(status)}
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>

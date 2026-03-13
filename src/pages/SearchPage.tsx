@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { patients, medicines, medicinesGiven } from "@/data/dummyData";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { MedicineGiven } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -8,15 +10,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Search, Pill, Users } from "lucide-react";
 
 export default function SearchPage() {
+  const { data: medicinesGiven = [], isLoading } = useQuery({ queryKey: ["medicinesGiven"], queryFn: api.getMedicinesGiven });
+
   const [medSearch, setMedSearch] = useState("");
   const [patSearch, setPatSearch] = useState("");
 
   const medResults = medSearch.trim()
-    ? medicinesGiven.filter((mg) => mg.medicineName.toLowerCase().includes(medSearch.toLowerCase()))
+    ? medicinesGiven.filter((mg: MedicineGiven) => mg.medicineName.toLowerCase().includes(medSearch.toLowerCase()))
     : [];
 
   const patResults = patSearch.trim()
-    ? medicinesGiven.filter((mg) => mg.patientName.toLowerCase().includes(patSearch.toLowerCase()))
+    ? medicinesGiven.filter((mg: MedicineGiven) => mg.patientName.toLowerCase().includes(patSearch.toLowerCase()))
     : [];
 
   return (
@@ -42,7 +46,10 @@ export default function SearchPage() {
               </div>
             </CardContent>
           </Card>
-          {medResults.length > 0 && (
+          
+          {isLoading && <p className="text-center text-muted-foreground py-8">Loading records...</p>}
+          
+          {!isLoading && medResults.length > 0 && (
             <Card>
               <CardHeader><CardTitle className="text-base">Patients who received "{medSearch}"</CardTitle></CardHeader>
               <CardContent>
@@ -56,7 +63,7 @@ export default function SearchPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {medResults.map((r) => (
+                    {medResults.map((r: MedicineGiven) => (
                       <TableRow key={r.id}>
                         <TableCell className="font-medium">{r.patientName}</TableCell>
                         <TableCell>{r.date}</TableCell>
@@ -69,7 +76,7 @@ export default function SearchPage() {
               </CardContent>
             </Card>
           )}
-          {medSearch.trim() && medResults.length === 0 && (
+          {!isLoading && medSearch.trim() && medResults.length === 0 && (
             <p className="text-center text-muted-foreground py-8">No records found for "{medSearch}"</p>
           )}
         </TabsContent>
@@ -84,7 +91,8 @@ export default function SearchPage() {
               </div>
             </CardContent>
           </Card>
-          {patResults.length > 0 && (
+
+          {!isLoading && patResults.length > 0 && (
             <Card>
               <CardHeader><CardTitle className="text-base">Medicines given to "{patSearch}"</CardTitle></CardHeader>
               <CardContent>
@@ -98,7 +106,7 @@ export default function SearchPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {patResults.map((r) => (
+                    {patResults.map((r: MedicineGiven) => (
                       <TableRow key={r.id}>
                         <TableCell className="font-medium">{r.medicineName}</TableCell>
                         <TableCell>{r.quantityGiven}</TableCell>
@@ -111,7 +119,7 @@ export default function SearchPage() {
               </CardContent>
             </Card>
           )}
-          {patSearch.trim() && patResults.length === 0 && (
+          {!isLoading && patSearch.trim() && patResults.length === 0 && (
             <p className="text-center text-muted-foreground py-8">No records found for "{patSearch}"</p>
           )}
         </TabsContent>

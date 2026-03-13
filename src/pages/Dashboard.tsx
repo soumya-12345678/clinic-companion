@@ -1,30 +1,49 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import { Users, Pill, AlertTriangle, TrendingUp } from "lucide-react";
-import { patients, medicines, medicinesGiven, getStockStatus } from "@/data/dummyData";
+import { Patient, Medicine, MedicineGiven, getStockStatus } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 
-const lowStockMeds = medicines.filter((m) => getStockStatus(m.remainingStock, m.totalQuantity) === "red");
-const recentPatients = [...patients].sort((a, b) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
-const recentGiven = [...medicinesGiven].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
-
-const monthlyData = [
-  { month: "Oct", medicinesSold: 85, patientsVisited: 32 },
-  { month: "Nov", medicinesSold: 120, patientsVisited: 45 },
-  { month: "Dec", medicinesSold: 95, patientsVisited: 38 },
-  { month: "Jan", medicinesSold: 140, patientsVisited: 52 },
-  { month: "Feb", medicinesSold: 110, patientsVisited: 41 },
-  { month: "Mar", medicinesSold: medicinesGiven.reduce((sum, mg) => sum + mg.quantityGiven, 0), patientsVisited: patients.length },
-];
-
-const stats = [
-  { label: "Total Patients", value: patients.length, icon: Users, color: "text-primary" },
-  { label: "Total Medicines", value: medicines.length, icon: Pill, color: "text-accent" },
-  { label: "Low Stock Alerts", value: lowStockMeds.length, icon: AlertTriangle, color: "text-danger" },
-  { label: "Given Today", value: medicinesGiven.filter((mg) => mg.date === "2026-03-12").length, icon: TrendingUp, color: "text-warning" },
-];
-
 export default function Dashboard() {
+  const { data: patients = [], isLoading: isLoadingPatients } = useQuery({ queryKey: ["patients"], queryFn: api.getPatients });
+  const { data: medicines = [], isLoading: isLoadingMedicines } = useQuery({ queryKey: ["medicines"], queryFn: api.getMedicines });
+  const { data: medicinesGiven = [], isLoading: isLoadingGiven } = useQuery({ queryKey: ["medicinesGiven"], queryFn: api.getMedicinesGiven });
+
+  const isLoading = isLoadingPatients || isLoadingMedicines || isLoadingGiven;
+
+  const lowStockMeds = medicines.filter((m: Medicine) => getStockStatus(m.remainingStock, m.totalQuantity) === "red");
+  const recentPatients = [...patients].sort((a: Patient, b: Patient) => b.dateOfVisit.localeCompare(a.dateOfVisit)).slice(0, 5);
+  const recentGiven = [...medicinesGiven].sort((a: MedicineGiven, b: MedicineGiven) => b.date.localeCompare(a.date)).slice(0, 5);
+
+  const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const givenToday = medicinesGiven.filter((mg: MedicineGiven) => mg.date === todayStr).length;
+
+  const monthlyData = [
+    { month: "Oct", medicinesSold: 85, patientsVisited: 32 },
+    { month: "Nov", medicinesSold: 120, patientsVisited: 45 },
+    { month: "Dec", medicinesSold: 95, patientsVisited: 38 },
+    { month: "Jan", medicinesSold: 140, patientsVisited: 52 },
+    { month: "Feb", medicinesSold: 110, patientsVisited: 41 },
+    { month: "Mar", medicinesSold: medicinesGiven.reduce((sum: number, mg: MedicineGiven) => sum + Number(mg.quantityGiven), 0), patientsVisited: patients.length },
+  ];
+
+  const stats = [
+    { label: "Total Patients", value: patients.length, icon: Users, color: "text-primary" },
+    { label: "Total Medicines", value: medicines.length, icon: Pill, color: "text-accent" },
+    { label: "Low Stock Alerts", value: lowStockMeds.length, icon: AlertTriangle, color: "text-danger" },
+    { label: "Given Today", value: givenToday, icon: TrendingUp, color: "text-warning" },
+  ];
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <p className="text-muted-foreground text-lg">Loading Dashboard Data...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -99,6 +118,9 @@ export default function Dashboard() {
                     <TableCell>{p.dateOfVisit}</TableCell>
                   </TableRow>
                 ))}
+                {recentPatients.length === 0 && (
+                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">No recent patients</TableCell></TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -123,6 +145,9 @@ export default function Dashboard() {
                     <TableCell>{mg.quantityGiven}</TableCell>
                   </TableRow>
                 ))}
+                {recentGiven.length === 0 && (
+                  <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">No records</TableCell></TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -134,7 +159,7 @@ export default function Dashboard() {
           <CardHeader><CardTitle className="text-base text-danger flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> Low Stock Alerts</CardTitle></CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
-              {lowStockMeds.map((m) => (
+              {lowStockMeds.map((m: Medicine) => (
                 <span key={m.id} className="stock-red px-3 py-1.5 rounded-full text-xs font-medium">
                   {m.name} — {m.remainingStock} left
                 </span>

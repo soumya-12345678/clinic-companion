@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { medicines as initialMedicines, Medicine, getStockStatus } from "@/data/dummyData";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Medicine, getStockStatus } from "@/data/dummyData";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -12,7 +14,13 @@ import { Plus, Pencil, Trash2 } from "lucide-react";
 
 export default function MedicinesPage() {
   const { toast } = useToast();
-  const [list, setList] = useState<Medicine[]>(initialMedicines);
+  const queryClient = useQueryClient();
+
+  const { data: list = [], isLoading } = useQuery({
+    queryKey: ["medicines"],
+    queryFn: api.getMedicines,
+  });
+
   const [formData, setFormData] = useState<Partial<Medicine>>({ type: "Tablet" });
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
@@ -22,29 +30,53 @@ export default function MedicinesPage() {
   const totalPages = Math.ceil(list.length / perPage);
   const paginated = list.slice((page - 1) * perPage, page * perPage);
 
+  const createMutation = useMutation({
+    mutationFn: api.createMedicine,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["medicines"] });
+      toast({ title: "Medicine Added", description: "Added to inventory." });
+      clearForm();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Medicine> }) => api.updateMedicine(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["medicines"] });
+      toast({ title: "Medicine Updated" });
+      clearForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: api.deleteMedicine,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["medicines"] });
+      toast({ title: "Medicine Deleted" });
+      setDeleteConfirm(null);
+    },
+  });
+
   const handleSave = () => {
     if (!formData.name || !formData.totalQuantity || !formData.purchaseDate || !formData.expiryDate) {
       toast({ title: "Validation Error", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
+    
+    // Ensure remaining stock defaults to total quantity if not explicitly set
+    const dataToSave = {
+      ...formData,
+      remainingStock: formData.remainingStock !== undefined ? formData.remainingStock : Number(formData.totalQuantity)
+    };
+
     if (editingId) {
-      setList((prev) => prev.map((m) => (m.id === editingId ? { ...m, ...formData } as Medicine : m)));
-      toast({ title: "Medicine Updated" });
-      setEditingId(null);
+      updateMutation.mutate({ id: editingId, data: dataToSave });
     } else {
-      const newId = `M${String(list.length + 1).padStart(3, "0")}`;
-      const newMed: Medicine = {
-        id: newId,
-        name: formData.name!,
-        type: formData.type as Medicine["type"],
-        totalQuantity: Number(formData.totalQuantity),
-        remainingStock: Number(formData.totalQuantity),
-        purchaseDate: formData.purchaseDate!,
-        expiryDate: formData.expiryDate!,
-      };
-      setList((prev) => [...prev, newMed]);
-      toast({ title: "Medicine Added", description: `${formData.name} added to inventory.` });
+      createMutation.mutate(dataToSave as Medicine);
     }
+  };
+
+  const clearForm = () => {
     setFormData({ type: "Tablet" });
     setEditingId(null);
   };
@@ -53,12 +85,6 @@ export default function MedicinesPage() {
     setFormData(m);
     setEditingId(m.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDelete = (id: string) => {
-    setList((prev) => prev.filter((m) => m.id !== id));
-    setDeleteConfirm(null);
-    toast({ title: "Medicine Deleted" });
   };
 
   return (
@@ -93,7 +119,7 @@ export default function MedicinesPage() {
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Quantity *</Label>
+              <Label>Total Quantity *</Label>
               <Input type="number" placeholder="Qty" value={formData.totalQuantity || ""} onChange={(e) => setFormData({ ...formData, totalQuantity: Number(e.target.value) })} />
             </div>
             <div className="space-y-1.5">
@@ -106,8 +132,10 @@ export default function MedicinesPage() {
             </div>
           </div>
           <div className="flex gap-2 mt-4">
-            <Button onClick={handleSave}>{editingId ? "Update Medicine" : "Add Medicine"}</Button>
-            <Button variant="outline" onClick={() => { setFormData({ type: "Tablet" }); setEditingId(null); }}>Clear</Button>
+            <Button onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending}>
+              {editingId ? "Update Medicine" : "Add Medicine"}
+            </Button>
+            <Button variant="outline" onClick={clearForm}>Clear</Button>
           </div>
         </CardContent>
       </Card>
@@ -128,29 +156,35 @@ export default function MedicinesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginated.map((m) => {
-                const status = getStockStatus(m.remainingStock, m.totalQuantity);
-                return (
-                  <TableRow key={m.id} className={status === "red" ? "bg-[hsl(var(--danger)/.05)]" : ""}>
-                    <TableCell className="font-mono text-xs">{m.id}</TableCell>
-                    <TableCell className="font-medium">{m.name}</TableCell>
-                    <TableCell>{m.type}</TableCell>
-                    <TableCell>{m.totalQuantity}</TableCell>
-                    <TableCell>
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
-                        {m.remainingStock}
-                      </span>
-                    </TableCell>
-                    <TableCell>{m.expiryDate}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button size="icon" variant="ghost" onClick={() => handleEdit(m)}><Pencil className="h-4 w-4" /></Button>
-                        <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(m.id)}><Trash2 className="h-4 w-4 text-danger" /></Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+              {isLoading ? (
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading inventory...</TableCell></TableRow>
+              ) : paginated.length === 0 ? (
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No medicines found.</TableCell></TableRow>
+              ) : (
+                paginated.map((m: Medicine) => {
+                  const status = getStockStatus(m.remainingStock, m.totalQuantity);
+                  return (
+                    <TableRow key={m.id} className={status === "red" ? "bg-[hsl(var(--danger)/.05)]" : ""}>
+                      <TableCell className="font-mono text-xs">{m.id}</TableCell>
+                      <TableCell className="font-medium">{m.name}</TableCell>
+                      <TableCell>{m.type}</TableCell>
+                      <TableCell>{m.totalQuantity}</TableCell>
+                      <TableCell>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
+                          {m.remainingStock}
+                        </span>
+                      </TableCell>
+                      <TableCell>{m.expiryDate}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button size="icon" variant="ghost" onClick={() => handleEdit(m)}><Pencil className="h-4 w-4" /></Button>
+                          <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(m.id)}><Trash2 className="h-4 w-4 text-danger" /></Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
           {totalPages > 1 && (
@@ -169,7 +203,7 @@ export default function MedicinesPage() {
           <p className="text-sm text-muted-foreground">Delete this medicine from inventory?</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => deleteConfirm && handleDelete(deleteConfirm)}>Delete</Button>
+            <Button variant="destructive" onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm)} disabled={deleteMutation.isPending}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

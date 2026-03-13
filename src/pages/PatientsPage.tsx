@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { patients as initialPatients, Patient } from "@/data/dummyData";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { Patient } from "@/data/dummyData"; // Only importing the type
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -12,7 +14,13 @@ import { Search, Plus, Pencil, Trash2, Eye } from "lucide-react";
 
 export default function PatientsPage() {
   const { toast } = useToast();
-  const [patientsList, setPatientsList] = useState<Patient[]>(initialPatients);
+  const queryClient = useQueryClient();
+
+  const { data: patientsList = [], isLoading } = useQuery({
+    queryKey: ["patients"],
+    queryFn: api.getPatients,
+  });
+
   const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState<Partial<Patient>>({ gender: "Male" });
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -22,7 +30,7 @@ export default function PatientsPage() {
   const perPage = 5;
 
   const filtered = patientsList.filter(
-    (p) =>
+    (p: Patient) =>
       p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.phone.includes(searchTerm)
   );
@@ -30,21 +38,43 @@ export default function PatientsPage() {
   const totalPages = Math.ceil(filtered.length / perPage);
   const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage);
 
+  const createMutation = useMutation({
+    mutationFn: api.createPatient,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      toast({ title: "Patient Added", description: "Registered successfully." });
+      clearForm();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Patient> }) => api.updatePatient(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      toast({ title: "Patient Updated", description: "Updated successfully." });
+      clearForm();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: api.deletePatient,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["patients"] });
+      toast({ title: "Patient Deleted", description: "Record removed." });
+      setDeleteConfirm(null);
+    },
+  });
+
   const handleSave = () => {
     if (!formData.name || !formData.age || !formData.phone || !formData.dateOfVisit) {
       toast({ title: "Validation Error", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
     if (editingId) {
-      setPatientsList((prev) => prev.map((p) => (p.id === editingId ? { ...p, ...formData } as Patient : p)));
-      toast({ title: "Patient Updated", description: `${formData.name} updated successfully.` });
-      setEditingId(null);
+      updateMutation.mutate({ id: editingId, data: formData });
     } else {
-      const newId = `P${String(patientsList.length + 1).padStart(3, "0")}`;
-      setPatientsList((prev) => [...prev, { id: newId, ...formData } as Patient]);
-      toast({ title: "Patient Added", description: `${formData.name} registered successfully.` });
+      createMutation.mutate(formData);
     }
-    clearForm();
   };
 
   const clearForm = () => {
@@ -56,12 +86,6 @@ export default function PatientsPage() {
     setFormData(p);
     setEditingId(p.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const handleDelete = (id: string) => {
-    setPatientsList((prev) => prev.filter((p) => p.id !== id));
-    setDeleteConfirm(null);
-    toast({ title: "Patient Deleted", description: "Record removed." });
   };
 
   return (
@@ -112,7 +136,9 @@ export default function PatientsPage() {
             </div>
           </div>
           <div className="flex gap-2 mt-4">
-            <Button onClick={handleSave}>{editingId ? "Update Patient" : "Save Patient"}</Button>
+            <Button onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending}>
+              {editingId ? "Update Patient" : "Save Patient"}
+            </Button>
             <Button variant="outline" onClick={clearForm}>Clear Form</Button>
           </div>
         </CardContent>
@@ -142,25 +168,28 @@ export default function PatientsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginated.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-mono text-xs">{p.id}</TableCell>
-                  <TableCell className="font-medium">{p.name}</TableCell>
-                  <TableCell>{p.age}</TableCell>
-                  <TableCell>{p.gender}</TableCell>
-                  <TableCell>{p.phone}</TableCell>
-                  <TableCell>{p.dateOfVisit}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button size="icon" variant="ghost" onClick={() => setViewPatient(p)}><Eye className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" onClick={() => handleEdit(p)}><Pencil className="h-4 w-4" /></Button>
-                      <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(p.id)}><Trash2 className="h-4 w-4 text-danger" /></Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
+              {isLoading ? (
+                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading patients...</TableCell></TableRow>
+              ) : paginated.length === 0 ? (
                 <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No patients found.</TableCell></TableRow>
+              ) : (
+                paginated.map((p: Patient) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-mono text-xs">{p.id}</TableCell>
+                    <TableCell className="font-medium">{p.name}</TableCell>
+                    <TableCell>{p.age}</TableCell>
+                    <TableCell>{p.gender}</TableCell>
+                    <TableCell>{p.phone}</TableCell>
+                    <TableCell>{p.dateOfVisit}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => setViewPatient(p)}><Eye className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => handleEdit(p)}><Pencil className="h-4 w-4" /></Button>
+                        <Button size="icon" variant="ghost" onClick={() => setDeleteConfirm(p.id)}><Trash2 className="h-4 w-4 text-danger" /></Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
               )}
             </TableBody>
           </Table>
@@ -199,7 +228,7 @@ export default function PatientsPage() {
           <p className="text-sm text-muted-foreground">Are you sure you want to delete this patient record? This action cannot be undone.</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteConfirm(null)}>Cancel</Button>
-            <Button variant="destructive" onClick={() => deleteConfirm && handleDelete(deleteConfirm)}>Delete</Button>
+            <Button variant="destructive" onClick={() => deleteConfirm && deleteMutation.mutate(deleteConfirm)} disabled={deleteMutation.isPending}>Delete</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
