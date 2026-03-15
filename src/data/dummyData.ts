@@ -16,6 +16,7 @@ export interface Medicine {
   batchNumber: string;
   totalQuantity: number;
   remainingStock: number;
+  pricePerUnit: number;
   purchaseDate: string;
   expiryDate: string;
 }
@@ -27,6 +28,7 @@ export interface MedicineGiven {
   medicineId: string;
   brandName: string; 
   quantityGiven: number;
+  totalPrice: number;
   date: string;
   notes: string;
 }

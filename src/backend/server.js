@@ -9,7 +9,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PORT = 3001; // Or 3002 if you changed it earlier
+const PORT = 3001; // Change to 3002 if your previous setup used 3002
 const DATA_DIR = path.join(__dirname, 'data');
 
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR);
@@ -30,13 +30,14 @@ const headers = {
     { id: 'id', title: 'id' }, { id: 'formulation', title: 'formulation' }, 
     { id: 'brandName', title: 'brandName' }, { id: 'contentName', title: 'contentName' }, 
     { id: 'batchNumber', title: 'batchNumber' }, { id: 'totalQuantity', title: 'totalQuantity' }, 
-    { id: 'remainingStock', title: 'remainingStock' }, { id: 'purchaseDate', title: 'purchaseDate' }, 
-    { id: 'expiryDate', title: 'expiryDate' }
+    { id: 'remainingStock', title: 'remainingStock' }, { id: 'pricePerUnit', title: 'pricePerUnit' }, 
+    { id: 'purchaseDate', title: 'purchaseDate' }, { id: 'expiryDate', title: 'expiryDate' }
   ],
   medicinesGiven: [
     { id: 'id', title: 'id' }, { id: 'patientId', title: 'patientId' }, { id: 'patientName', title: 'patientName' },
     { id: 'medicineId', title: 'medicineId' }, { id: 'brandName', title: 'brandName' },
-    { id: 'quantityGiven', title: 'quantityGiven' }, { id: 'date', title: 'date' }, { id: 'notes', title: 'notes' }
+    { id: 'quantityGiven', title: 'quantityGiven' }, { id: 'totalPrice', title: 'totalPrice' }, 
+    { id: 'date', title: 'date' }, { id: 'notes', title: 'notes' }
   ]
 };
 
@@ -55,7 +56,9 @@ const loadCSV = (fileName, key) => {
           age: item.age ? Number(item.age) : undefined,
           totalQuantity: item.totalQuantity ? Number(item.totalQuantity) : undefined,
           remainingStock: item.remainingStock ? Number(item.remainingStock) : undefined,
+          pricePerUnit: item.pricePerUnit ? Number(item.pricePerUnit) : undefined,
           quantityGiven: item.quantityGiven ? Number(item.quantityGiven) : undefined,
+          totalPrice: item.totalPrice ? Number(item.totalPrice) : undefined,
         }));
         resolve();
       });

@@ -1,9 +1,3 @@
-id,patientId,patientName,medicineId,brandName,quantityGiven,date,notes
-MG008,P005,aa,M003,aaa,8,2026-03-13,
-MG007,P005,aa,M002,xyz,2,2026-03-13,
-MG006,P005,aa,M002,xyz,2,2026-03-13,
-MG005,P003,abc,M001,dolo 650,3,2026-03-13,
-MG004,P007,vasu,M001,dolo 650,2,2026-03-13,
-MG003,P005,aa,M002,xyz,4,2026-03-13,
-MG002,P003,abc,M002,xyz,2,2026-03-13,
-MG001,P005,aa,M001,dolo 650,5,2026-03-13,"morning, evening"
+id,patientId,patientName,medicineId,brandName,quantityGiven,totalPrice,date,notes
+MG002,P005,aa,M001,dolo,5,250,2026-03-15,
+MG001,P005,aa,M001,dolo,2,100,2026-03-15,

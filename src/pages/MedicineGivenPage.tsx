@@ -22,20 +22,16 @@ export default function MedicineGivenPage() {
   const { data: medicinesList = [] } = useQuery({ queryKey: ["medicines"], queryFn: api.getMedicines });
   const { data: records = [], isLoading } = useQuery({ queryKey: ["medicinesGiven"], queryFn: api.getMedicinesGiven });
 
-  // Grouped Form State
   const [patientId, setPatientId] = useState("");
   const [date, setDate] = useState("");
   const [notes, setNotes] = useState("");
   
-  // Dynamic list of medicines & quantities
   const [selectedMeds, setSelectedMeds] = useState([{ medicineId: "", quantity: "" }]);
 
-  // UI Popover states
   const [openPatient, setOpenPatient] = useState(false);
   const [openMedIndex, setOpenMedIndex] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Dynamic Row Handlers
   const handleAddRow = () => setSelectedMeds([...selectedMeds, { medicineId: "", quantity: "" }]);
   
   const handleRemoveRow = (index: number) => {
@@ -50,6 +46,13 @@ export default function MedicineGivenPage() {
     setSelectedMeds(newMeds);
   };
 
+  // Calculate Grand Total for UI
+  const grandTotal = selectedMeds.reduce((sum, item) => {
+    if (!item.medicineId || !item.quantity) return sum;
+    const med = medicinesList.find((m: Medicine) => m.id === item.medicineId);
+    return sum + ((med?.pricePerUnit || 0) * Number(item.quantity));
+  }, 0);
+
   const handleSave = async () => {
     if (!patientId || !date) {
       toast({ title: "Validation Error", description: "Please select a patient and a date.", variant: "destructive" });
@@ -63,7 +66,7 @@ export default function MedicineGivenPage() {
 
     const patient = patients.find((p: Patient) => p.id === patientId);
 
-    // Pre-check all stock levels before saving anything to avoid partial saves
+    // Pre-check stock
     for (const item of selectedMeds) {
       const med = medicinesList.find((m: Medicine) => m.id === item.medicineId);
       const qty = Number(item.quantity);
@@ -76,10 +79,10 @@ export default function MedicineGivenPage() {
     setIsSaving(true);
 
     try {
-      // Loop through each selected medicine and save them to the backend
       for (const item of selectedMeds) {
         const med = medicinesList.find((m: Medicine) => m.id === item.medicineId);
         const qty = Number(item.quantity);
+        const itemTotal = (med!.pricePerUnit || 0) * qty;
 
         const newRecord: Partial<MedicineGiven> = {
           patientId: patientId,
@@ -87,6 +90,7 @@ export default function MedicineGivenPage() {
           medicineId: item.medicineId,
           brandName: med!.brandName,
           quantityGiven: qty,
+          totalPrice: itemTotal,
           date: date,
           notes: notes,
         };
@@ -95,7 +99,6 @@ export default function MedicineGivenPage() {
         await api.updateMedicine(med!.id, { remainingStock: med!.remainingStock - qty });
       }
 
-      // Refresh Data & Clear Form
       queryClient.invalidateQueries({ queryKey: ["medicinesGiven"] });
       queryClient.invalidateQueries({ queryKey: ["medicines"] });
       toast({ title: "Records Saved", description: `Successfully recorded for ${patient?.name}.` });
@@ -116,7 +119,7 @@ export default function MedicineGivenPage() {
     <div className="space-y-6">
       <div>
         <h1 className="page-header">Medicine Given to Patients</h1>
-        <p className="page-subheader">Record medicines distributed to patients</p>
+        <p className="page-subheader">Record medicines distributed and calculate bill</p>
       </div>
 
       <Card>
@@ -125,7 +128,6 @@ export default function MedicineGivenPage() {
         </CardHeader>
         <CardContent className="space-y-6">
           
-          {/* Top Row: Patient and Date */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 flex flex-col justify-end">
               <Label>Select Patient *</Label>
@@ -170,74 +172,84 @@ export default function MedicineGivenPage() {
             </div>
           </div>
 
-          {/* Middle Section: Dynamic Medicines List */}
           <div className="space-y-3 p-4 border rounded-lg bg-secondary/20">
             <Label className="text-base font-semibold">Medicines Dispensed *</Label>
             
-            {selectedMeds.map((item, index) => (
-              <div key={index} className="flex flex-col sm:flex-row gap-3 items-end">
-                {/* Searchable Medicine Combobox */}
-                <div className="flex-1 space-y-1.5 w-full">
-                  <Label className="text-xs text-muted-foreground">Medicine</Label>
-                  <Popover open={openMedIndex === index} onOpenChange={(open) => setOpenMedIndex(open ? index : null)}>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" role="combobox" aria-expanded={openMedIndex === index} className="w-full justify-between font-normal bg-background text-left truncate">
-                        {item.medicineId
-                          ? (() => {
-                              const m = medicinesList.find((m: Medicine) => m.id === item.medicineId);
-                              return m ? `${m.brandName} (${m.formulation})` : "Type to search medicine...";
-                            })()
-                          : "Type to search medicine..."}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder="Search brand, formulation, batch..." />
-                        <CommandList>
-                          <CommandEmpty>No medicine found.</CommandEmpty>
-                          <CommandGroup>
-                            {medicinesList.map((m: Medicine) => (
-                              <CommandItem
-                                key={m.id}
-                                value={`${m.brandName} ${m.formulation} ${m.batchNumber}`.toLowerCase()}
-                                onSelect={() => {
-                                  handleMedChange(index, "medicineId", m.id);
-                                  setOpenMedIndex(null);
-                                }}
-                              >
-                                <Check className={cn("mr-2 h-4 w-4", item.medicineId === m.id ? "opacity-100" : "opacity-0")} />
-                                {m.brandName} ({m.formulation}) - {m.remainingStock} left
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                </div>
+            {selectedMeds.map((item, index) => {
+               const med = medicinesList.find((m: Medicine) => m.id === item.medicineId);
+               const rowTotal = med && item.quantity ? med.pricePerUnit * Number(item.quantity) : 0;
 
-                {/* Quantity Input */}
-                <div className="w-full sm:w-32 space-y-1.5 shrink-0">
-                  <Label className="text-xs text-muted-foreground">Quantity</Label>
-                  <Input type="number" placeholder="Qty" value={item.quantity} onChange={(e) => handleMedChange(index, "quantity", e.target.value)} />
-                </div>
+               return (
+                <div key={index} className="flex flex-col sm:flex-row gap-3 items-end">
+                  <div className="flex-1 space-y-1.5 w-full">
+                    <Label className="text-xs text-muted-foreground">Medicine</Label>
+                    <Popover open={openMedIndex === index} onOpenChange={(open) => setOpenMedIndex(open ? index : null)}>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" role="combobox" aria-expanded={openMedIndex === index} className="w-full justify-between font-normal bg-background text-left truncate">
+                          {item.medicineId
+                            ? med ? `${med.brandName} (₹${med.pricePerUnit}/unit)` : "Search medicine..."
+                            : "Search medicine..."}
+                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search brand, formulation, batch..." />
+                          <CommandList>
+                            <CommandEmpty>No medicine found.</CommandEmpty>
+                            <CommandGroup>
+                              {medicinesList.map((m: Medicine) => (
+                                <CommandItem
+                                  key={m.id}
+                                  value={`${m.brandName} ${m.formulation} ${m.batchNumber}`.toLowerCase()}
+                                  onSelect={() => {
+                                    handleMedChange(index, "medicineId", m.id);
+                                    setOpenMedIndex(null);
+                                  }}
+                                >
+                                  <Check className={cn("mr-2 h-4 w-4", item.medicineId === m.id ? "opacity-100" : "opacity-0")} />
+                                  {m.brandName} - ₹{m.pricePerUnit} ({m.remainingStock} left)
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
 
-                {/* Remove Button (Only shows if there is more than 1 row) */}
-                {selectedMeds.length > 1 && (
-                  <Button variant="ghost" size="icon" onClick={() => handleRemoveRow(index)} className="mb-0.5 shrink-0 text-danger hover:bg-danger/10 hover:text-danger">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
+                  <div className="w-full sm:w-24 space-y-1.5 shrink-0">
+                    <Label className="text-xs text-muted-foreground">Quantity</Label>
+                    <Input type="number" placeholder="Qty" value={item.quantity} onChange={(e) => handleMedChange(index, "quantity", e.target.value)} />
+                  </div>
+
+                  <div className="w-full sm:w-24 space-y-1.5 shrink-0">
+                    <Label className="text-xs text-muted-foreground">Total</Label>
+                    <div className="h-10 flex items-center px-3 border rounded-md bg-muted font-medium text-sm">
+                      ₹{rowTotal.toFixed(2)}
+                    </div>
+                  </div>
+
+                  {selectedMeds.length > 1 && (
+                    <Button variant="ghost" size="icon" onClick={() => handleRemoveRow(index)} className="mb-0.5 shrink-0 text-danger hover:bg-danger/10 hover:text-danger">
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+               );
+            })}
+
+            <div className="flex items-center justify-between pt-4 mt-4 border-t border-border">
+              <Button variant="outline" size="sm" onClick={handleAddRow} className="gap-1.5 border-dashed border-primary/50 text-primary hover:text-primary">
+                <Plus className="h-4 w-4" /> Add another
+              </Button>
+              <div className="text-right">
+                <span className="text-sm text-muted-foreground mr-2">Grand Total:</span>
+                <span className="text-lg font-bold text-primary">₹{grandTotal.toFixed(2)}</span>
               </div>
-            ))}
-
-            <Button variant="outline" size="sm" onClick={handleAddRow} className="mt-2 gap-1.5 border-dashed border-primary/50 text-primary hover:text-primary">
-              <Plus className="h-4 w-4" /> Add another medicine
-            </Button>
+            </div>
           </div>
 
-          {/* Bottom Row: Notes & Submit */}
           <div className="space-y-1.5">
             <Label>Notes</Label>
             <Textarea placeholder="Optional notes for this visit..." value={notes} onChange={(e) => setNotes(e.target.value)} />
@@ -255,10 +267,10 @@ export default function MedicineGivenPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>ID</TableHead>
                 <TableHead>Patient</TableHead>
                 <TableHead>Medicine Brand</TableHead>
                 <TableHead>Qty</TableHead>
+                <TableHead>Total Price</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Notes</TableHead>
               </TableRow>
@@ -271,12 +283,12 @@ export default function MedicineGivenPage() {
               ) : (
                 records.map((r: MedicineGiven) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-mono text-xs">{r.id}</TableCell>
                     <TableCell className="font-medium">{r.patientName}</TableCell>
                     <TableCell>{r.brandName}</TableCell>
                     <TableCell>{r.quantityGiven}</TableCell>
+                    <TableCell className="font-semibold">₹{r.totalPrice}</TableCell>
                     <TableCell>{r.date}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm max-w-[200px] truncate">{r.notes || "—"}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm max-w-[150px] truncate">{r.notes || "—"}</TableCell>
                   </TableRow>
                 ))
               )}

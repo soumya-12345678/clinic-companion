@@ -1,4 +1,2 @@
-id,formulation,brandName,contentName,batchNumber,totalQuantity,remainingStock,purchaseDate,expiryDate
-M001,syrup,dolo 650,paracetamol 650mg,DO650A23,10,0,2026-03-13,2026-03-28
-M002,tablet,xyz,abc,ABC123,10,0,2026-03-13,2026-03-27
-M003,tablet,aaa,dolo,D89AZ,10,2,2026-03-13,2026-03-13
+id,formulation,brandName,contentName,batchNumber,totalQuantity,remainingStock,pricePerUnit,purchaseDate,expiryDate
+M001,tablet,dolo,abc,1234,10,3,50,2026-03-15,2026-03-18

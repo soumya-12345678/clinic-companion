@@ -54,7 +54,7 @@ export default function MedicinesPage() {
   });
 
   const handleSave = () => {
-    if (!formData.formulation || !formData.brandName || !formData.contentName || !formData.batchNumber || !formData.totalQuantity || !formData.purchaseDate || !formData.expiryDate) {
+    if (!formData.formulation || !formData.brandName || !formData.contentName || !formData.batchNumber || !formData.totalQuantity || formData.pricePerUnit === undefined || !formData.purchaseDate || !formData.expiryDate) {
       toast({ title: "Validation Error", description: "Please fill all required fields.", variant: "destructive" });
       return;
     }
@@ -96,7 +96,7 @@ export default function MedicinesPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1.5">
               <Label>Formulation *</Label>
               <Input placeholder="e.g. Tablet, Syrup..." value={formData.formulation || ""} onChange={(e) => setFormData({ ...formData, formulation: e.target.value })} />
@@ -116,6 +116,10 @@ export default function MedicinesPage() {
             <div className="space-y-1.5">
               <Label>Quantity *</Label>
               <Input type="number" placeholder="Total Qty" value={formData.totalQuantity || ""} onChange={(e) => setFormData({ ...formData, totalQuantity: Number(e.target.value) })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Price Per Unit (₹) *</Label>
+              <Input type="number" step="0.01" placeholder="Price" value={formData.pricePerUnit || ""} onChange={(e) => setFormData({ ...formData, pricePerUnit: Number(e.target.value) })} />
             </div>
             <div className="space-y-1.5">
               <Label>Purchase Date *</Label>
@@ -144,6 +148,7 @@ export default function MedicinesPage() {
                 <TableHead>Brand Name</TableHead>
                 <TableHead>Formulation</TableHead>
                 <TableHead>Batch</TableHead>
+                <TableHead>Price</TableHead>
                 <TableHead>Total Qty</TableHead>
                 <TableHead>Remaining</TableHead>
                 <TableHead>Expiry</TableHead>
@@ -152,9 +157,9 @@ export default function MedicinesPage() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading inventory...</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">Loading inventory...</TableCell></TableRow>
               ) : paginated.length === 0 ? (
-                <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No medicines found.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className="text-center py-8 text-muted-foreground">No medicines found.</TableCell></TableRow>
               ) : (
                 paginated.map((m: Medicine) => {
                   const status = getStockStatus(m.remainingStock, m.totalQuantity);
@@ -163,6 +168,7 @@ export default function MedicinesPage() {
                       <TableCell className="font-medium">{m.brandName}</TableCell>
                       <TableCell>{m.formulation}</TableCell>
                       <TableCell>{m.batchNumber}</TableCell>
+                      <TableCell>₹{m.pricePerUnit}</TableCell>
                       <TableCell>{m.totalQuantity}</TableCell>
                       <TableCell>
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${status === "red" ? "stock-red" : status === "yellow" ? "stock-yellow" : "stock-green"}`}>
